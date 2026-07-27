@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>CSCS 融會貫通</title>
+<!-- iOS 加入主畫面 App -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CSCS 地圖">
+<meta name="theme-color" content="#1F7A5A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDF0EE; --card:#FFFFFF; --ink:#182420; --ink-soft:#5B6862;
+    --line:#D6DCD8; --line-soft:#E7EBE8;
+    --pine:#1F7A5A; --pine-tint:#E1F0EA;
+    --sand:#B7791F; --sand-tint:#F5EAD5;
+    --slate:#4B6070;
+    --display:'Space Grotesk','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+    --body:'Inter','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --safe-t:env(safe-area-inset-top,0px);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--paper)}
+  body{color:var(--ink);font-family:var(--body);line-height:1.62;-webkit-font-smoothing:antialiased}
+
+  /* ---- app bar ---- */
+  .bar{position:sticky;top:0;z-index:20;background:rgba(237,240,238,.9);
+    backdrop-filter:saturate(1.2) blur(10px);-webkit-backdrop-filter:saturate(1.2) blur(10px);
+    border-bottom:1px solid var(--line);padding-top:var(--safe-t)}
+  .bar-in{display:flex;align-items:center;gap:10px;max-width:820px;margin:0 auto;
+    height:52px;padding:0 16px}
+  .back{border:none;background:none;font-family:var(--mono);font-size:.8rem;color:var(--pine);
+    cursor:pointer;display:none;align-items:center;gap:4px;padding:6px 4px}
+  .back svg{width:15px;height:15px}
+  .bar-title{font-family:var(--display);font-weight:600;font-size:.95rem;letter-spacing:-.01em}
+  .bar-prog{margin-left:auto;font-family:var(--mono);font-size:.72rem;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);padding:4px 9px;border-radius:20px}
+  .bar-prog b{color:var(--pine)}
+
+  .screen{max-width:820px;margin:0 auto;padding:22px 16px calc(60px + var(--safe-b))}
+  .hidden{display:none}
+
+  /* ---- map hero ---- */
+  .hero{display:flex;align-items:center;gap:18px;padding-bottom:20px;border-bottom:2px solid var(--ink)}
+  .hero .ring{position:relative;width:84px;height:84px;flex:0 0 auto}
+  .hero .ring svg{transform:rotate(-90deg)}
+  .hero .ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;font-family:var(--mono);font-weight:600;line-height:1}
+  .hero .ring .c b{font-size:1.2rem}
+  .hero .ring .c small{font-size:.52rem;color:var(--ink-soft);margin-top:3px}
+  .hero h1{font-family:var(--display);font-weight:700;font-size:1.55rem;letter-spacing:-.02em;line-height:1.12}
+  .hero .sub{font-family:var(--mono);font-size:.66rem;color:var(--ink-soft);margin-top:6px}
+
+  .howto{background:var(--card);border:1px solid var(--line);border-radius:6px;
+    padding:14px 16px;margin-top:18px;font-size:.83rem;color:var(--ink-soft)}
+  .howto b{color:var(--ink)}
+  .howto .k{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .howto .k span{font-family:var(--mono);font-size:.6rem;padding:3px 7px;border-radius:3px;background:var(--paper);color:var(--ink)}
+  .howto .k .g{background:var(--pine-tint);color:var(--pine)} .howto .k .a{background:var(--sand-tint);color:var(--sand)}
+
+  /* ---- layer + module rows ---- */
+  .layer{margin-top:26px}
+  .layer-head{display:flex;align-items:baseline;gap:10px;margin-bottom:3px}
+  .layer-head .n{font-family:var(--mono);font-size:.62rem;letter-spacing:.13em;color:#fff;background:var(--ink);padding:3px 8px;border-radius:2px}
+  .layer-head h2{font-family:var(--display);font-weight:600;font-size:1.02rem}
+  .layer-head .d{font-size:.72rem;color:var(--ink-soft);margin-left:auto}
+
+  .row{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;
+    padding:13px 15px;margin-top:9px;display:flex;align-items:center;gap:13px;cursor:pointer;transition:.15s}
+  .row:hover{border-color:var(--pine)}
+  .row.mastered{background:#F5FBF8;border-color:#B9DECC}
+  .row .pip{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.78rem;
+    font-weight:600;color:var(--ink-soft)}
+  .row.mastered .pip{background:var(--pine);border-color:var(--pine);color:#fff}
+  .row.exam .pip{border-style:dashed}
+  .row .mid{flex:1;min-width:0}
+  .row .t{font-weight:600;font-size:.96rem;display:flex;align-items:center;gap:7px}
+  .row .t .star{color:var(--sand);font-size:.72rem}
+  .row .meta{font-family:var(--mono);font-size:.62rem;color:var(--slate);margin-top:2px}
+  .row .st{flex:0 0 auto;font-family:var(--mono);font-size:.66rem;color:var(--ink-soft);text-align:right}
+  .row.mastered .st{color:var(--pine)}
+  .row .chev{flex:0 0 auto;color:var(--line);font-size:1.1rem}
+
+  /* ---- module detail ---- */
+  .m-head{padding-bottom:16px;border-bottom:2px solid var(--ink)}
+  .eyebrow{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--pine);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .eyebrow .chip{background:var(--pine);color:#fff;padding:2px 8px;border-radius:2px}
+  .eyebrow .exam-chip{background:var(--slate)}
+  .m-head h1{font-family:var(--display);font-weight:700;font-size:1.5rem;letter-spacing:-.02em;line-height:1.14;margin:10px 0 7px}
+  .m-head .why{font-size:.86rem;color:var(--ink-soft)}
+  .m-head .why b{color:var(--ink)}
+
+  .sec{margin-top:26px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:5px}
+  .sec-head .num{font-family:var(--mono);font-weight:600;font-size:.76rem;color:#fff;background:var(--ink);
+    width:23px;height:23px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .sec-head h2{font-family:var(--display);font-weight:600;font-size:1.1rem;letter-spacing:-.01em}
+  .sec-head .tag{margin-left:auto;font-family:var(--mono);font-size:.6rem;color:var(--slate)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-top:10px}
+  .card h3{font-size:.95rem;font-weight:600;margin-bottom:5px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .card h3 .k{font-family:var(--mono);font-size:.6rem;color:var(--slate);font-weight:500}
+  .card p{font-size:.85rem;color:var(--ink-soft)} .card p+p{margin-top:6px}
+  .card .hi{color:var(--ink);font-weight:600}
+
+  .list label{display:flex;align-items:flex-start;gap:11px;padding:8px 4px;font-size:.86rem;cursor:pointer;border-bottom:1px solid var(--line-soft)}
+  .list label:last-child{border-bottom:none}
+  .list input{appearance:none;-webkit-appearance:none;width:17px;height:17px;border:1.5px solid var(--line);
+    border-radius:3px;flex:0 0 auto;margin-top:3px;cursor:pointer;position:relative;transition:.12s}
+  .list input:checked{background:var(--slate);border-color:var(--slate)}
+  .list.you input:checked{background:var(--sand);border-color:var(--sand)}
+  .list input:checked::after{content:"";position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .list input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .list label.checked .txt{color:var(--ink-soft);text-decoration:line-through;text-decoration-color:var(--line)}
+  .pri{font-family:var(--mono);font-size:.58rem;padding:1px 6px;border-radius:2px;margin-left:2px;white-space:nowrap}
+  .pri.core{background:var(--pine-tint);color:var(--pine)} .pri.skim{background:var(--paper);color:var(--ink-soft)}
+
+  .you-card{border-left:3px solid var(--sand);background:var(--sand-tint)}
+  .you-card h3{color:var(--sand)}
+  .you-card .lbl{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sand);margin-bottom:4px}
+
+  .q{background:var(--pine-tint);border:1px solid #BEE0D1;border-radius:6px;padding:5px 9px;margin-top:10px}
+  .q label{display:flex;align-items:flex-start;gap:11px;padding:10px 6px;font-size:.88rem;cursor:pointer;border-bottom:1px dashed #C4E0D3}
+  .q label:last-child{border-bottom:none}
+  .q input{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:2px solid var(--pine);border-radius:4px;
+    flex:0 0 auto;margin-top:1px;cursor:pointer;position:relative;background:#fff}
+  .q input:checked{background:var(--pine)}
+  .q input:checked::after{content:"";position:absolute;left:5.5px;top:1.5px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .q input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .q label.checked span{color:var(--ink-soft)}
+
+  .gate-note{margin-top:15px;font-size:.82rem;color:var(--ink-soft);background:var(--card);border:1px dashed var(--pine);border-radius:6px;padding:12px 14px}
+  .gate-note b{color:var(--pine)}
+  .done-btn{width:100%;margin-top:18px;padding:14px;border:none;border-radius:8px;background:var(--ink);color:#fff;
+    font-family:var(--display);font-weight:600;font-size:.95rem;cursor:pointer;transition:.15s}
+  .done-btn:hover{background:var(--pine)}
+
+  .foot{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:.72rem;color:var(--ink-soft);line-height:1.7}
+  .foot b{color:var(--ink)}
+  .reset{font-family:var(--mono);font-size:.64rem;background:none;border:1px solid var(--line);color:var(--ink-soft);padding:7px 11px;border-radius:3px;cursor:pointer}
+  .reset:hover{border-color:var(--ink);color:var(--ink)}
+  .foot-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+
+  .modal-bg{position:fixed;inset:0;z-index:50;background:rgba(24,36,32,.5);
+    display:flex;align-items:center;justify-content:center;padding:20px;padding-bottom:calc(20px + var(--safe-b))}
+  .modal-bg.hidden{display:none}
+  .modal{background:var(--card);border-radius:12px;padding:20px;width:100%;max-width:440px;
+    box-shadow:0 20px 50px rgba(24,36,32,.25)}
+  .modal h3{font-family:var(--display);font-weight:600;font-size:1.1rem}
+  .modal p{font-size:.82rem;color:var(--ink-soft);margin:7px 0 12px}
+  .modal textarea{width:100%;height:120px;font-family:var(--mono);font-size:.72rem;line-height:1.5;
+    border:1px solid var(--line);border-radius:6px;padding:10px;resize:vertical;color:var(--ink);background:var(--paper)}
+  .modal textarea:focus{outline:2px solid var(--pine);outline-offset:0;border-color:var(--pine)}
+  .modal-btns{display:flex;gap:10px;margin-top:14px}
+  .mbtn{flex:1;padding:11px;border-radius:8px;font-family:var(--display);font-weight:600;font-size:.88rem;cursor:pointer;border:none}
+  .mbtn.ghost{background:var(--paper);color:var(--ink-soft);border:1px solid var(--line)}
+  .mbtn.solid{background:var(--pine);color:#fff}
+  .mbtn.solid:hover{background:var(--ink)}
+  .mbtn.ok{background:var(--good,#2E7D51)}
+
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="bar-in">
+    <button class="back" id="backBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>地圖</button>
+    <span class="bar-title" id="barTitle">CSCS 融會貫通</span>
+    <span class="bar-prog">精熟 <b id="barNum">0</b>/10</span>
+  </div>
+</div>
+
+<!-- ===== MAP ===== -->
+<main class="screen" id="mapScreen">
+  <div class="hero">
+    <div class="ring">
+      <svg width="84" height="84" viewBox="0 0 84 84">
+        <circle cx="42" cy="42" r="35" fill="none" stroke="#D6DCD8" stroke-width="7"/>
+        <circle id="ringFill" cx="42" cy="42" r="35" fill="none" stroke="#1F7A5A" stroke-width="7" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220"/>
+      </svg>
+      <div class="c"><b id="ringNum">0/10</b><small>理解精熟</small></div>
+    </div>
+    <div>
+      <h1>CSCS 融會貫通學習地圖</h1>
+      <div class="sub">以理解為序 · 拿你自己當案例 · 精熟才前進</div>
+    </div>
+  </div>
+
+  <div class="howto">
+    <div><b>怎麼跑</b>:點模組進起跑包 → 讀懂、套到自己身上、過「通關自問」→ 全通關就點亮這一關。不綁死線,懂了就前進。進度存在這台裝置上。</div>
+    <div class="k"><span class="g">● 綠 = 精熟(算進度)</span><span class="a">● 沙 = 用在你身上</span><span>Ch## = 課本第5版章節</span></div>
+  </div>
+
+  <div id="mapList"></div>
+
+  <div class="foot">
+    <b>加到 iPhone 主畫面</b>:Safari 開啟你的 GitHub Pages 網址 → 分享鍵 → 「加入主畫面」,即可像 App 全螢幕使用。<br>
+    <b>基礎教材</b>:課本第 5 版(ISBN 9781718216273)+ HKPropel;免費刷題(Achievable / PTPioneer)當理解檢查用。<br>
+    <b>最強資源</b>:週一晚、週四晨的教練課就是實驗室——尤其模組 7、8。
+    <div class="foot-btns">
+      <button class="reset" id="exportBtn">匯出進度</button>
+      <button class="reset" id="importBtn">匯入進度</button>
+      <button class="reset" id="resetBtn">重設全部進度</button>
+    </div>
+  </div>
+</main>
+
+<!-- ===== SYNC MODAL ===== -->
+<div class="modal-bg hidden" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">匯出進度</h3>
+    <p id="modalDesc"></p>
+    <textarea id="modalArea" spellcheck="false"></textarea>
+    <div class="modal-btns">
+      <button class="mbtn ghost" id="modalClose">關閉</button>
+      <button class="mbtn solid" id="modalAction">複製</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODULE DETAIL ===== -->
+<main class="screen hidden" id="modScreen"></main>
+
+<script>
+const KEY='cscs_app_v1';
+const store={
+  read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return window.__mem||{};}},
+  write(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){window.__mem=o;}}
+};
+let state=store.read();
+
+const LAYERS=[
+  {id:'L1',n:'LAYER 1',name:'感覺層 · 你親身在做的事',desc:'從動作與變化切入'},
+  {id:'L2',n:'LAYER 2',name:'支持層 · 撐起訓練的知識',desc:'吃、差異、評估自己'},
+  {id:'L3',n:'LAYER 3',name:'應用層 · 變成動作與課表',desc:'技術、課表、週期化'},
+  {id:'L4',n:'LAYER 4',name:'收尾層 · 邊角與考試',desc:'傷害/行政、選配考試'},
+];
+
+// ============ MODULES + 起跑包 ============
+const MODS=[
+{L:'L1',n:1,ch:'Ch1·2',est:'~1–2 週',title:'你的身體怎麼動、怎麼出力',
+ why:'這關拿兩把鑰匙:<b>身體怎麼產生力(肌肉+徵召)</b>,以及<b>力如何透過槓桿作用在關節(力矩)</b>。',
+ reading:[['Ch1 肌肉結構與收縮(肌節、滑動細絲)','core'],['Ch1 肌纖維類型(Type I/IIa/IIx)','core'],['Ch1 運動單位與神經肌肉接合','core'],['Ch1 結締組織(肌腱/韌帶/筋膜)','core'],['Ch1 心血管/呼吸與急性反應','skim'],['Ch2 肌肉動作(向心/離心/等長)、主動作肌/拮抗肌','core'],['Ch2 槓桿、力矩(torque)與力臂','core'],['Ch2 影響肌力因素、力-速度關係、功率','core'],['Ch2 阻力來源','skim'],['Ch2 關節生物力學風險(脊椎/肩/膝/腕)','core']],
+ concepts:[
+  ['力從哪來:徵召順序','size principle','肌肉出力由小到大依序徵召運動單位——輕負荷先用慢縮小單位,越重才動員快縮(Type II)大單位。<span class="hi">要練最大肌力,就需要夠大的負荷或努力把高閾值單位叫出來。</span>'],
+  ['力怎麼作用:力矩=力×力臂','torque','關節承受的不是「重量」而是<span class="hi">力矩</span>:同重量離關節越遠、力臂越長,旋轉負荷越大。人體多為第三類槓桿(力學吃虧),姿勢=力臂長短,決定安全與否。'],
+  ['肌腱為什麼好得慢','connective tissue','肌肉血流豐富、適應快;<span class="hi">肌腱韌帶血流少、代謝慢,修復與強化都慢得多</span>。你的 TFCC 需 6–12 週不是保守,是生理現實。']
+ ],
+ anchors:[
+  ['練習 A · 你的右腕','用力矩講清楚腕傷禁忌','手腕背屈+尺偏承重(伏地挺身、front rack、大重量啞鈴臥推)會拉長力臂 → <span class="hi">作用在 TFCC 的力矩與剪力變大</span>。腕中立+護腕=縮短力臂、把負荷拉回關節軸線。畫一張中立 vs 背屈的力臂簡圖。'],
+  ['練習 B · 你的硬舉','拆解 Trap Bar / RDL 發力鏈','槓重對腰椎與對髖的力臂不同。<span class="hi">Trap Bar 讓負荷靠近中線、力臂短</span>,對腰椎力矩較小;髖鉸鏈讓臀腿當主動作肌。想:為何「鎖定不刻意挺腰」反而安全?'],
+  ['練習 C · 你的進步','用徵召解釋這 7 週','新手前期進步多來自<span class="hi">神經適應</span>(更會徵召),而非肌肉真的長很多。對照你的感受:哪些像「更會用力」而非「變壯」?']
+ ],
+ self:['能說出力矩=力×力臂,並解釋為何腕中立對我重要','能追出 Trap Bar 硬舉發力鏈,說明它為何髖主導、對腰椎友善','能解釋徵召順序及它跟練最大肌力的關係','能講出三種肌纖維差別、我的目標主要練哪種','能說明結締組織(TFCC)為何好得比肌肉慢'],
+ gate:'能用「力矩/發力鏈」向朋友講清楚你為何改用 Trap Bar、為何要腕中立。'},
+
+{L:'L1',n:2,ch:'Ch3',est:'~1 週',title:'能量從哪來',
+ why:'錨:你的<b>組數、次數、組間休息</b>背後的能量邏輯。',
+ reading:[['Ch3 基本術語、ATP 與能量代謝','core'],['Ch3 磷酸原系統(ATP-PCr)','core'],['Ch3 醣解系統','core'],['Ch3 氧化(有氧)系統','core'],['Ch3 受質耗損與補充(PCr/肝醣)','core'],['Ch3 攝氧量、有氧無氧貢獻','skim'],['Ch3 代謝專一性與訓練(work:rest)','core']],
+ concepts:[
+  ['三系統同時運作,只是比例會變','三系統','不是接力賽:短爆發以 ATP-PCr 為主、中高強度靠醣解、長時間靠氧化,<span class="hi">三者一直同時在跑,只是比例隨強度與時間改變</span>。'],
+  ['動力 vs 容量','power vs capacity','磷酸原<span class="hi">動力大但容量小</span>(幾秒就見底);氧化<span class="hi">動力小但容量幾乎無限</span>。這決定你某強度能撐多久。'],
+  ['Work:Rest 是課表旋鈕','work:rest','要練磷酸原系統,就需要<span class="hi">夠長的休息讓 PCr 補回來</span>;縮短休息會逼向醣解、表現更快下滑。']
+ ],
+ anchors:[
+  ['練習 A · 你的大重量組','1–5RM 靠哪個系統?','大重量低次數主要靠 ATP-PCr。想:為何組間需要 <span class="hi">2–5 分較長休息</span>?(PCr 補充)'],
+  ['練習 B · 你的 10RM / RPE 6.5–8','落在哪個系統為主?','判斷這種中高強度中量的組別,主要動用哪個系統、乳酸感受從何而來。'],
+  ['練習 C · 若做短休息代謝訓練','為何表現掉更快?','用「動力 vs 容量」解釋短休息下你為何撐不了幾組。']
+ ],
+ self:['能講出三大能量系統各自主導的時間範圍','能用動力 vs 容量解釋衝刺為何無法持久','能說明我的大重量組為何需要較長組間休息','能用 work:rest 概念解釋一個課表選擇'],
+ gate:'能說明為什麼「大重量低次數」和「高次數」用到不同能量系統。'},
+
+{L:'L1',n:3,ch:'Ch4·5·6',est:'~2 週',title:'身體怎麼變強',
+ why:'錨:為什麼你教練的<b>漸進課表</b>會讓你變強。',
+ reading:[['Ch5 無氧適應:神經適應','core'],['Ch5 肌肉適應(肌肥大/纖維)、結締組織適應','core'],['Ch5 去訓練(detraining)','core'],['Ch5 有氧無氧相容性(concurrent)','core'],['Ch4 主要合成/分解荷爾蒙(睪固酮/GH/IGF/皮質醇)','core'],['Ch4 荷爾蒙對阻力訓練的反應與適應','skim'],['Ch6 有氧適應(心血管/代謝)','skim']],
+ concepts:[
+  ['神經先、肌肉後','neural first','早期力量進步主要來自<span class="hi">神經適應</span>(徵召、頻率編碼、去抑制);<span class="hi">肌肥大要數週後才顯著</span>。'],
+  ['適應遵循超補償','GAS','壓力→疲勞→恢復→變更強。<span class="hi">恢復不足就沒有適應</span>——這條直通週期化與你的睡眠。'],
+  ['合成 vs 分解環境','anabolic/catabolic','睪固酮/GH/IGF 促進合成,皮質醇過高偏分解;<span class="hi">睡眠與恢復決定這個平衡的走向。</span>']
+ ],
+ anchors:[
+  ['練習 A · 拆解你的進步','神經 vs 肌肉占比','把你 7 週的進步大致分成「更會用力(神經)」與「肌肉變大(肥大)」兩塊,估個比例。'],
+  ['練習 B · 你的睡眠赤字','為何拖慢變強','用超補償解釋:恢復不足 → 適應打折。你的社交時差正卡在這裡。'],
+  ['練習 C · 你的 TFCC','為何不能跟肌力同速','結締組織適應慢 → 力量會跑在肌腱耐受度前面,所以要控負荷。']
+ ],
+ self:['能區分神經適應與肌肥大在時間軸上的差異、對到自己','能用超補償/GAS 解釋恢復不足為何無法變強','能說出睡眠不足如何影響合成/分解荷爾蒙平衡','能解釋去訓練:停練後先失去什麼'],
+ gate:'能區分神經適應與肌肥大的時間軸,並對到自己的進步曲線。'},
+
+{L:'L2',n:4,ch:'Ch10·11·12',est:'~1 週(你已懂多,走快)',title:'吃與補',
+ why:'錨:你已懂蛋白質/肌酸/WPI,這裡只補 <b>CSCS 特有考點與素食角度</b>。',
+ reading:[['Ch10 巨量營養素、維生素/礦物質、水分電解質','core'],['Ch10 標準營養指引','skim'],['Ch11 賽前/中/後營養','core'],['Ch11 改變體組成的策略','core'],['Ch11 RED-S 與飲食失調辨識','core'],['Ch12 增補劑類型、荷爾蒙、膳食補充品','core'],['Ch12 禁用物質','core']],
+ concepts:[
+  ['能量可用性是地基','energy availability','長期能量不足 → RED-S,傷及骨、荷爾蒙、表現。<span class="hi">CSCS 特別強調,也是教練責任。</span>'],
+  ['蛋白質:總量、分布、品質','protein quality','比「哪個牌子」重要的是總量、每餐分布與品質(必需胺基酸/leucine 閾值)。<span class="hi">素食者要特別顧品質與 leucine。</span>'],
+  ['增補劑要分級','evidence tiers','有證據(肌酸、咖啡因等)vs 行銷;並理解禁用清單與 scope of practice(<span class="hi">教練不能開處方/建議禁藥</span>)。']
+ ],
+ anchors:[
+  ['練習 A · 你的蛋白目標','~130g/天怎麼分','以你的體重算合理總量,拆成每餐分布;檢查素食來源的 leucine 是否足。'],
+  ['練習 B · 你的肌酸','對到課本定位','看課本怎麼把肌酸放進「有證據增補劑」,對照你目前的用法。'],
+  ['練習 C · 排一天骨架','素食力量型','幫一位素食力量型運動員排出一天的營養骨架(熱量/蛋白/時機)。']
+ ],
+ self:['能替素食力量型排出一天合理的營養骨架','能解釋能量可用性不足(RED-S)的後果','能說出評估蛋白質是看總量/分布/品質而非品牌','能分辨有證據 vs 行銷的增補劑,並知道教練的 scope'],
+ gate:'能替一位素食力量型運動員,排出一天合理的營養骨架。'},
+
+{L:'L2',n:5,ch:'Ch7·8·9',est:'~1–2 週',title:'個別差異與心理',
+ why:'錨:傷害心理正對到你<b>腕傷復健期的「卡卡」與挫折</b>。',
+ reading:[['Ch7 青少年訓練考量','core'],['Ch7 長者訓練考量','core'],['Ch8 女性阻力訓練反應與考量','core'],['Ch9 運動心理角色、理想表現狀態','core'],['Ch9 喚醒/焦慮/壓力、喚醒-表現(倒U)','core'],['Ch9 動機、注意力與專注','core'],['Ch9 心理技巧(目標/意象/自我對話/常規)','core'],['Ch9 傷害的心理衝擊與心理健康','core']],
+ concepts:[
+  ['差異決定處方','individual differences','同一原則,<span class="hi">青少年/長者/女性/兩性在劑量與重點上要調整</span>,不是一體適用。'],
+  ['喚醒-表現倒U','inverted-U','太低太高都差,<span class="hi">最佳喚醒依任務不同</span>:大重量偏高、精細技術動作偏低。'],
+  ['傷害不只是身體','psych of injury','傷後有心理歷程(挫折/失去動機),<span class="hi">心理技巧能提升回訓依從度</span>。']
+ ],
+ anchors:[
+  ['練習 A · 你的上場狀態','用倒U檢視','上大重量前,你偏過度亢奮還是喚醒不足?怎麼調到最佳區?'],
+  ['練習 B · 你的復健挫折','擬一個因應','把腕傷復健的「卡卡」對到傷害心理階段,選 1–2 個心理技巧因應。'],
+  ['練習 C · 訓練前常規','設計一套','用目標設定/意象/自我對話,替自己設計一套訓練前心理常規。']
+ ],
+ self:['能說明喚醒/焦慮如何影響表現','能替自己設計一套訓練前心理常規','能舉例青少年或長者的訓練考量差異','能說出傷害後常見的心理反應與一個因應技巧'],
+ gate:'能說明喚醒/焦慮如何影響表現,並替自己設計一套訓練前心理常規。'},
+
+{L:'L2',n:6,ch:'Ch13·14',est:'~1–2 週',title:'怎麼測、怎麼評估',
+ why:'錨:直接拿你那份<b>運動健檢的實際數字</b>當範例。',
+ reading:[['Ch13 為何測試','core'],['Ch13 信度、效度、客觀性','core'],['Ch13 測驗選擇(專一性/安全)','core'],['Ch13 測驗實施','core'],['Ch14 測量表現參數(肌力/功率/速度/耐力/身體組成)','core'],['Ch14 監控協定與設備','skim'],['Ch14 統計評估、常模與百分位判讀','core']],
+ concepts:[
+  ['信度 vs 效度','reliability/validity','測驗要先<span class="hi">穩定可重複(信)</span>、又<span class="hi">真的測到目標(效)</span>,才有意義。'],
+  ['選對測驗看專一性','specificity','測驗要對應目標與運動;順序也講究——<span class="hi">先測不易受疲勞影響的項目</span>。'],
+  ['數據要有參考框架','norms','單一數字沒意義,要對<span class="hi">常模/百分位/自己的基線</span>才判讀得出好壞。']
+ ],
+ anchors:[
+  ['練習 A · 單腳站立位移 69mm','判讀(理想<40)','這代表什麼能力不足?評估此測的信/效度要注意什麼?'],
+  ['練習 B · 握力 39.9kg、Thomas/FABER 陽性','分類','哪些是「可追蹤指標」、哪些是「評估發現」?差別在哪?'],
+  ['練習 C · 挑追蹤指標','對你的目標','從健檢挑 2–3 個對「最大肌力+腕傷管理」最有意義的長期追蹤指標。']
+ ],
+ self:['能挑出 2–3 個對我目標最有意義的追蹤指標並說明理由','能用自己的話講清信度與效度的差別','能說明測驗選擇的專一性與順序原則','能解釋為何要對常模/基線才判讀得出數據好壞'],
+ gate:'能從你的健檢挑出 2–3 個對你目標最有意義的追蹤指標,並說明理由。'},
+
+{L:'L3',n:7,ch:'Ch15·16·17',est:'~2–3 週',title:'動作技術(應用核心)',star:true,
+ why:'錨:你週一/週四的課就是<b>實驗室</b>,也是考試<b>影片題</b>重點。',
+ reading:[['Ch15 暖身(一般 vs 專項)','core'],['Ch15 柔軟度、伸展類型(靜態/動態/PNF)與時機','core'],['Ch16 動作技術基礎、呼吸/Valsalva、握法、站位','core'],['Ch16 自由重量與器械技術、保護(spotting)','core'],['Ch17 徒手/核心穩定/平衡、變動阻力','core'],['Ch17 非傳統器材、單邊訓練','core']],
+ concepts:[
+  ['暖身是表現準備,不是儀式','warm-up','一般暖身升溫 → 專項暖身連到動作。<span class="hi">正對你健檢那份 10–15 分暖身清單。</span>'],
+  ['技術=管理力臂與剪力','technique','握法/站位/脊椎中立,本質都在<span class="hi">控制力矩與關節受力</span>(回扣模組 1)。'],
+  ['伸展有時機','stretch timing','大力量輸出前做長時間靜態伸展可能短暫降力量;<span class="hi">訓練前偏動態暖身</span>。']
+ ],
+ anchors:[
+  ['練習 A · 你的課表動作','逐一過技術要點','RDL/Trap Bar、Goblet/Front Squat、單腳 RDL、保加利亞——各自的關鍵技術點。'],
+  ['練習 B · 你的右腕','套進上肢動作','把腕中立的握法/護腕修改,套進你所有上肢推拉動作。'],
+  ['練習 C · 你的暖身','對到原則','把健檢的暖身清單對到「一般 → 專項」的表現準備邏輯。']
+ ],
+ self:['能對影片或旁人動作,指出至少 3 個技術錯誤並說出修正','能講出 Valsalva/呼吸與脊椎中立在大重量動作的作用','能說明不同伸展類型的適當時機','能把腕中立原則套進自己的上肢動作'],
+ gate:'能對著影片或旁人的動作,指出至少 3 個技術錯誤並說明修正。'},
+
+{L:'L3',n:8,ch:'Ch18·19·20·21',est:'~3 週',title:'課表設計(綜合)',star:true,
+ why:'錨:用<b>七步驟反推你教練的課</b>,再自己設計一個區塊。',
+ reading:[['Ch18 阻力課表七步驟(需求分析→負荷/次數)','core'],['Ch18 負荷-次數關係、1RM 與百分比','core'],['Ch19 增強式:機制、量、強度、安全、進程','core'],['Ch20 速度與敏捷:機制、方法、課表','core'],['Ch21 有氧耐力課表設計','skim']],
+ concepts:[
+  ['七步驟是萬用骨架','7 steps','需求分析 → 動作選擇 → 頻率 → 順序 → 負荷/次數 → 量 → 休息。<span class="hi">任何課表都能用這七步拆解與重建。</span>'],
+  ['負荷↔目標','load-goal','最大肌力=高強度、低量、長休息;肌耐力反之。<span class="hi">強度/量/休息互相牽制,不能都要。</span>'],
+  ['進程與安全','progression','量與強度要漸進;<span class="hi">增強式等高強度動作要先有力量基礎</span>才上。']
+ ],
+ anchors:[
+  ['練習 A · 反拆你的課','用七步驟','把你教練現在的課表,用七步驟一步步標出來,看它的設計邏輯。'],
+  ['練習 B · 自己設計','一個 4 週區塊','針對你的目標(最大肌力)+ 限制(TFCC、上下交叉),自己寫一個 4 週訓練區塊。']
+ ],
+ self:['能獨立產出含需求分析、動作選擇、負荷/量/休息的完整區塊','能用七步驟拆解一份現成課表','能說明最大肌力 vs 肌耐力在負荷/量/休息上的差異','能說出增強式訓練的安全前提與進程原則'],
+ gate:'能獨立產出一份含需求分析、動作選擇、負荷/量/休息的完整訓練區塊。'},
+
+{L:'L3',n:9,ch:'Ch22·24',est:'~2 週',title:'週期化與長期管理',
+ why:'錨:正對到你的<b>睡眠赤字與恢復規劃</b>。',
+ reading:[['Ch22 週期化核心概念、與計畫的關係','core'],['Ch22 階層:巨/中/微週期','core'],['Ch22 期別(準備/競賽/過渡)、線性 vs 波動','core'],['Ch22 年度計畫範例','core'],['Ch24 GAS、過度努力 vs 過度訓練連續體','core'],['Ch24 過度訓練因素/指標、恢復方法','core']],
+ concepts:[
+  ['週期化=有計畫操縱量與強度','periodization','為了避免長期過載、並在對的時間製造<span class="hi">超補償高峰</span>。'],
+  ['巨/中/微三層嵌套','hierarchy','年 → 數週 → 單週;<span class="hi">線性</span>(漸進加強度減量)vs <span class="hi">波動</span>(週內變動)。'],
+  ['過度訓練=恢復不足累積','overtraining','睡眠/營養/減量週是防線。<span class="hi">你的睡眠赤字是最需要顧的變數。</span>']
+ ],
+ anchors:[
+  ['練習 A · 年度草圖','畫你的週期','把你的最大肌力目標畫成一份年度週期化草圖(準備→強度→高峰)。'],
+  ['練習 B · 你的睡眠','評估影響','評估睡眠赤字對恢復/超補償的具體影響,哪裡最可能滑向過度努力。']
+ ],
+ self:['能畫出並解釋一份年度訓練計畫、標出各週期目的','能區分線性與波動週期化','能說出過度訓練的早期指標與恢復策略','能解釋減量週(deload)的作用'],
+ gate:'能畫出並解釋一份年度訓練計畫,標出各週期的目的。'},
+
+{L:'L4',n:10,ch:'Ch23·25·26',est:'~1–2 週',title:'傷害、復健與場館行政',
+ why:'錨:正對到你 <b>TFCC 的 6–12 週復健時程</b>。',
+ reading:[['Ch23 醫療團隊角色、傷害類型','core'],['Ch23 組織癒合階段、復健/體能重建目標與流程','core'],['Ch23 降低再傷風險、常見醫療狀況','core'],['Ch25 場館設計/佈局/器材配置','skim'],['Ch26 使命/目標、法律倫理、緊急應變計畫(EAP)','core']],
+ concepts:[
+  ['癒合有階段','healing phases','發炎 → 增生 → 重塑;<span class="hi">復健要順著組織生理走,不能搶快</span>(回扣結締組織)。'],
+  ['復健→體能重建是連續的','reconditioning','從恢復功能到重返表現;<span class="hi">S&C 教練主要接後段</span>。'],
+  ['行政考點在責任與應變','liability/EAP','場館章節考點集中在<span class="hi">法律責任、監督、緊急應變計畫</span>。']
+ ],
+ anchors:[
+  ['練習 A · 你的 TFCC','對到階段模型','把你的復健(中立握/低剪力/等長腕穩定)對到「發炎→增生→重塑」與「復健→體能重建」。'],
+  ['練習 B · 你在哪一階段','進階標準','判斷你現在處在哪一階段?進到下一階段的標準是什麼?']
+ ],
+ self:['能說明一套傷後回訓的階段流程並套到自己的腕傷','能講出組織癒合三階段與各自的復健重點','能說出降低再傷風險的原則','能說明緊急應變計畫(EAP)為何是場館必備'],
+ gate:'能說明一套傷後回訓的階段流程,並套用到自己的腕傷。'},
+
+{L:'L4',n:11,ch:'全範圍',est:'決定要考時才啟動',title:'整合與考試衝刺',exam:true,
+ why:'鎖定:<b>前面 1–10 都扎實、且你確定要考</b>,再打開這一關。',
+ readingLabel:'開考前置(要辦的事)',
+ reading:[['確認學歷資格(學士以上)+ 現行 CPR/AED','core'],['向 NSCA / Pearson VUE 完成報名','core'],['買課本第 5 版 + HKPropel(若還沒)','core'],['決定考試日,倒推排出衝刺期','core']],
+ conceptsLabel:'三個衝刺原則',
+ concepts:[
+  ['兩科分開練','two sections','科學基礎與實作應用是兩張不同的卷,<span class="hi">分開刷、分開追正確率</span>。'],
+  ['實作應用重情境判斷','applied','刷掉最多人的是實作應用的<span class="hi">影片/情境題</span>——練「看動作做判斷」,不是背名詞。'],
+  ['用錯題驅動複習','error-driven','每次模考後做錯題分析,<span class="hi">回課本補洞再重刷該領域</span>,而不是從頭再讀一次。']
+ ],
+ anchorLabel:'模考執行',
+ anchors:[
+  ['步驟 1','全真模擬 #1','計時 4 小時、220 題完整做完,當天做錯題分析,列出前三弱項領域。'],
+  ['步驟 2','弱項回補','針對前三弱項回課本,重刷該領域題庫到正確率拉起來。'],
+  ['步驟 3','全真模擬 #2 + 收尾','第二次全真模擬確認手感,整理速記表(常模數據/技術口令),確認考試日流程、考前減量。']
+ ],
+ self:['科學基礎模考正確率穩定 75%↑','實作應用模考正確率穩定 75%↑','報考流程 + CPR/AED 都已完成','考前一週進入減量,睡眠優先'],
+ gate:'兩次全真模擬,科學基礎與實作應用兩科都穩定 75% 以上。'},
+];
+
+// ============ RENDER MAP ============
+const mapList=document.getElementById('mapList');
+const CORE=MODS.filter(m=>!m.exam).length;
+
+function selfIds(m){return m.self.map((_,i)=>'m'+m.n+'_q'+i);}
+function moduleMastered(m){return selfIds(m).every(id=>state[id]);}
+function selfDone(m){return selfIds(m).filter(id=>state[id]).length;}
+
+function renderMap(){
+  mapList.innerHTML='';
+  let lastL=null;
+  MODS.forEach(m=>{
+    if(m.L!==lastL){
+      const ly=LAYERS.find(l=>l.id===m.L);
+      const h=document.createElement('div');h.className='layer';
+      h.innerHTML='<div class="layer-head"><span class="n">'+ly.n+'</span><h2>'+ly.name+'</h2><span class="d">'+ly.desc+'</span></div>';
+      mapList.appendChild(h);lastL=m.L;
+    }
+    const mastered=moduleMastered(m);
+    const row=document.createElement('button');
+    row.className='row'+(mastered?' mastered':'')+(m.exam?' exam':'');
+    row.onclick=()=>go(m.n);
+    const st = mastered ? '✓ 精熟' : selfDone(m)+'/'+m.self.length+' 通關';
+    row.innerHTML='<span class="pip">'+(m.exam?'★':m.n)+'</span>'
+      +'<span class="mid"><span class="t">'+m.title+(m.star?'<span class="star">★</span>':'')+'</span>'
+      +'<span class="meta">'+m.ch+' · '+m.est+'</span></span>'
+      +'<span class="st">'+st+'</span><span class="chev">›</span>';
+    mapList.appendChild(row);
+  });
+  const done=MODS.filter(m=>!m.exam&&moduleMastered(m)).length;
+  document.getElementById('ringNum').textContent=done+'/'+CORE;
+  document.getElementById('barNum').textContent=done;
+  document.getElementById('ringFill').style.strokeDashoffset=220*(1-done/CORE);
+}
+
+// ============ RENDER MODULE ============
+const modScreen=document.getElementById('modScreen');
+function renderModule(n){
+  const m=MODS.find(x=>x.n===n);
+  let h='<div class="m-head"><div class="eyebrow"><span class="chip'+(m.exam?' exam-chip':'')+'">'+(m.exam?'模組 11 · 選配':'模組 '+m.n)+'</span> '+m.ch+' · '+m.est+'</div>'
+    +'<h1>'+m.title+(m.star?' ★':'')+'</h1><div class="why">'+m.why+'</div></div>';
+
+  // 1 reading
+  h+='<section class="sec"><div class="sec-head"><span class="num">1</span><h2>'+(m.readingLabel||'這週讀什麼')+'</h2><span class="tag">先抓核心</span></div><div class="card list">';
+  m.reading.forEach((r,i)=>{const id='m'+m.n+'_r'+i,on=!!state[id];
+    h+='<label class="'+(on?'checked':'')+'"><input type="checkbox" data-id="'+id+'"'+(on?' checked':'')+'><span class="txt">'+r[0]+' <span class="pri '+r[1]+'">'+(r[1]==='core'?'核心':'略讀')+'</span></span></label>';});
+  h+='</div></section>';
+
+  // 2 concepts
+  h+='<section class="sec"><div class="sec-head"><span class="num">2</span><h2>'+(m.conceptsLabel||'三個非懂不可的概念')+'</h2></div>';
+  m.concepts.forEach((c,i)=>{h+='<div class="card"><h3>'+(m.exam?'':(['①','②','③'][i]+' '))+c[0]+'<span class="k">'+c[1]+'</span></h3><p>'+c[2]+'</p></div>';});
+  h+='</section>';
+
+  // 3 anchors
+  h+='<section class="sec"><div class="sec-head"><span class="num">3</span><h2>'+(m.anchorLabel||'用在你身上')+'</h2><span class="tag">套回你的身體</span></div><div class="list you">';
+  m.anchors.forEach((a,i)=>{const id='m'+m.n+'_y'+i,on=!!state[id];
+    h+='<div class="card you-card"><div class="lbl">'+a[0]+'</div><h3>'+a[1]+'</h3><p>'+a[2]+'</p>'
+      +'<label style="margin-top:6px"><input type="checkbox" data-id="'+id+'"'+(on?' checked':'')+'><span class="txt" style="font-size:.8rem;color:var(--sand)">完成這個練習</span></label></div>';});
+  h+='</div></section>';
+
+  // 4 self-check
+  h+='<section class="sec"><div class="sec-head"><span class="num">4</span><h2>通關自問</h2><span class="tag">全勾=精熟</span></div>'
+    +'<p style="font-size:.83rem;color:var(--ink-soft);margin:2px 0">'+(m.exam?'達到以下條件才啟動考試:':'不用寫,能用自己的話對朋友講清楚就算過:')+'</p><div class="q">';
+  m.self.forEach((q,i)=>{const id='m'+m.n+'_q'+i,on=!!state[id];
+    h+='<label class="'+(on?'checked':'')+'"><input type="checkbox" data-id="'+id+'"'+(on?' checked':'')+'><span>'+q+'</span></label>';});
+  h+='</div><div class="gate-note"><b>精熟通關</b>'+m.gate+'</div>';
+  h+='<button class="done-btn" onclick="go(0)">← 回學習地圖</button></section>';
+
+  modScreen.innerHTML=h;
+}
+
+// ============ ROUTER ============
+const mapScreen=document.getElementById('mapScreen');
+const backBtn=document.getElementById('backBtn');
+const barTitle=document.getElementById('barTitle');
+
+function go(n){ location.hash = n>0 ? 'm'+n : 'map'; }
+function route(){
+  const hash=location.hash.replace('#','');
+  if(hash.startsWith('m') && hash!=='map'){
+    const n=parseInt(hash.slice(1),10);
+    if(MODS.find(x=>x.n===n)){
+      renderModule(n);
+      mapScreen.classList.add('hidden'); modScreen.classList.remove('hidden');
+      backBtn.style.display='inline-flex'; barTitle.textContent='模組 '+n;
+      window.scrollTo(0,0); return;
+    }
+  }
+  renderMap();
+  modScreen.classList.add('hidden'); mapScreen.classList.remove('hidden');
+  backBtn.style.display='none'; barTitle.textContent='CSCS 融會貫通';
+  window.scrollTo(0,0);
+}
+backBtn.onclick=()=>go(0);
+window.addEventListener('hashchange',route);
+
+// ============ CHECKBOX + RESET ============
+document.body.addEventListener('change',e=>{
+  if(e.target.matches('input[type=checkbox]')){
+    const id=e.target.dataset.id;
+    if(e.target.checked) state[id]=1; else delete state[id];
+    const lb=e.target.closest('label'); if(lb) lb.classList.toggle('checked',e.target.checked);
+    store.write(state);
+    document.getElementById('barNum').textContent=MODS.filter(m=>!m.exam&&moduleMastered(m)).length;
+  }
+});
+document.getElementById('resetBtn').onclick=()=>{
+  if(!confirm('清除全部進度?無法復原。')) return;
+  state={}; store.write(state); route();
+};
+
+// ============ EXPORT / IMPORT SYNC ============
+const modalBg=document.getElementById('modalBg');
+const modalTitle=document.getElementById('modalTitle');
+const modalDesc=document.getElementById('modalDesc');
+const modalArea=document.getElementById('modalArea');
+const modalAction=document.getElementById('modalAction');
+let modalMode='export';
+
+function b64encode(s){return btoa(unescape(encodeURIComponent(s)));}
+function b64decode(s){return decodeURIComponent(escape(atob(s)));}
+
+function openModal(mode){
+  modalMode=mode;
+  modalBg.classList.remove('hidden');
+  if(mode==='export'){
+    modalTitle.textContent='匯出進度';
+    modalDesc.textContent='複製下面這段代碼,到另一台裝置用「匯入進度」貼上還原。';
+    modalArea.value='CSCS1:'+b64encode(JSON.stringify(state));
+    modalArea.readOnly=true;
+    modalAction.textContent='複製';
+    modalAction.className='mbtn solid';
+    setTimeout(()=>{modalArea.focus();modalArea.select();},50);
+  }else{
+    modalTitle.textContent='匯入進度';
+    modalDesc.textContent='貼上另一台裝置匯出的代碼,按「還原」。這會覆蓋本機目前的進度。';
+    modalArea.value='';
+    modalArea.readOnly=false;
+    modalAction.textContent='還原';
+    modalAction.className='mbtn solid';
+    setTimeout(()=>modalArea.focus(),50);
+  }
+}
+function closeModal(){modalBg.classList.add('hidden');}
+
+document.getElementById('exportBtn').onclick=()=>openModal('export');
+document.getElementById('importBtn').onclick=()=>openModal('import');
+document.getElementById('modalClose').onclick=closeModal;
+modalBg.onclick=(e)=>{if(e.target===modalBg)closeModal();};
+
+modalAction.onclick=async()=>{
+  if(modalMode==='export'){
+    try{ await navigator.clipboard.writeText(modalArea.value);
+      modalAction.textContent='已複製 ✓'; modalAction.className='mbtn ok';
+      setTimeout(()=>{modalAction.textContent='複製';modalAction.className='mbtn solid';},1600);
+    }catch(e){
+      modalArea.focus();modalArea.select();
+      modalAction.textContent='請長按全選複製'; modalAction.className='mbtn ghost';
+    }
+  }else{
+    let raw=modalArea.value.trim();
+    if(raw.startsWith('CSCS1:')) raw=raw.slice(6);
+    try{
+      const obj=JSON.parse(b64decode(raw));
+      if(typeof obj!=='object'||obj===null) throw 0;
+      state=obj; store.write(state); closeModal(); route();
+      alert('進度已還原。');
+    }catch(e){ alert('代碼看起來不正確,請確認完整複製後再試一次。'); }
+  }
+};
+
+route();
+</script>
+</body>
+</html>
